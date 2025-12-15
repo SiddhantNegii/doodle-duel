@@ -2,7 +2,7 @@
 
 A real-time multiplayer drawing and guessing game built with Next.js, Node.js, Socket.IO, and MongoDB. Challenge your friends to guess your drawings in this fast-paced, fun game!
 
-🌐 **Live Demo:** https://doodle-frenzy.onrender.com
+🌐 **Live Demo:** https://doodle-duel-y5h9.onrender.com/
 
 ## 🎮 Features
 
@@ -48,7 +48,7 @@ doodle-frenzy/
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/Rishabh-Baloni/doodle-frenzy.git
+   git clone https://github.com/SiddhantNegii/doodle-duel.git
    cd doodle-frenzy
    ```
 
@@ -93,7 +93,7 @@ This project is deployed as a **single unified service** combining frontend and 
 2. **Deploy to Render**
    - Go to [Render Dashboard](https://dashboard.render.com/)
    - Click **"New"** → **"Web Service"**
-   - Connect your GitHub repository: `Rishabh-Baloni/doodle-frenzy`
+   - Connect your GitHub repository: `siddhantnegii/doodle-duel`
    - Configure the service:
      - **Build Command:** `npm run build:render`
      - **Start Command:** `npm run start:render`
@@ -173,19 +173,16 @@ Contributions are welcome! Feel free to:
 - Suggest new features
 - Submit pull requests
 
-## 📄 License
-
-ISC
 
 ## 🔗 Links
 
-- **GitHub Repository**: https://github.com/Rishabh-Baloni/doodle-frenzy
-- **Live Demo**: Coming soon!
+- **GitHub Repository**: https://github.com/siddhantnegii/doodle-duel
+- **Live Demo**: https://doodle-duel-y5h9.onrender.com/
 
 ## 👤 Author
 
-**Rishabh Baloni**
-- GitHub: [@Rishabh-Baloni](https://github.com/Rishabh-Baloni) Send chat message
+**Siddhant Negi**
+- GitHub: [@siddhantnegii]([https://github.com/SiddhantNegii]) Send chat message
 - `update-drawing` - Sync canvas state
 - `join-game` - Join game room
 - `request-time-update` - Request time sync
@@ -197,20 +194,3 @@ ISC
 - `correct-guess` - Player guessed correctly
 - `time-update` - Timer update
 - `players-updated` - Player list changed
-
-## 🐛 Known Issues & Fixes
-
-All major issues have been resolved:
-- ✅ Folder structure standardized (backend/frontend)
-- ✅ Environment variables properly configured
-- ✅ Dependencies installed
-- ✅ MongoDB connection configured
-- ✅ **Converted to Next.js 14 for easy Vercel deployment**
-
-## 📄 License
-
-ISC
-
-## 👥 Authors
-
-Doodle Frenzy Team
