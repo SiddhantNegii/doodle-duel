@@ -51,7 +51,7 @@ export default function Home() {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-purple-600 via-blue-600 to-purple-700">
       <div className="text-center mb-12">
-        <h1 className="text-6xl font-extrabold mb-3 bg-gradient-to-r from-purple-200 to-white bg-clip-text text-transparent drop-shadow-2xl">🎨 Doodle Frenzy</h1>
+        <h1 className="text-6xl font-extrabold mb-3 bg-gradient-to-r from-purple-200 to-white bg-clip-text text-transparent drop-shadow-2xl">🎨 Doodle Duel</h1>
         <p className="text-lg text-purple-100">Draw, Guess & Win</p>
       </div>
       <form
