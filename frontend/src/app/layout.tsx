@@ -3,7 +3,7 @@ import './globals.css'
 import { GameProvider } from '@/contexts/gamecontext'
 
 export const metadata: Metadata = {
-  title: 'Doodle Frenzy - Draw and Guess Game',
+  title: 'Doodle Duel - Draw and Guess Game',
   description: 'A real-time multiplayer drawing and guessing game',
 }
 
