@@ -8,7 +8,9 @@ let ctx = null
 let master = null
 let muted = false
 
-try { muted = localStorage.getItem(MUTE_KEY) === '1' } catch {}
+if (typeof window !== 'undefined') {
+  try { muted = localStorage.getItem(MUTE_KEY) === '1' } catch {}
+}
 
 function audio() {
   if (typeof window === 'undefined') return null

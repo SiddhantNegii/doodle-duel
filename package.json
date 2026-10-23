@@ -18,5 +18,8 @@
     "socket.io",
     "nextjs"
   ],
-  "license": "ISC"
+  "license": "ISC",
+  "engines": {
+    "node": ">=18.17"
+  }
 }
