@@ -2,21 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  @apply min-h-screen bg-night font-sans text-haze antialiased;
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+.halftone {
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(255, 46, 136, 0.18), transparent 42%),
+    radial-gradient(circle at 85% 90%, rgba(0, 224, 198, 0.14), transparent 42%),
+    radial-gradient(rgba(234, 222, 244, 0.07) 1px, transparent 1.5px);
+  background-size: auto, auto, 14px 14px;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 border-[3px] border-ink px-5 py-3 font-display uppercase tracking-wider text-ink shadow-hard transition-[transform,box-shadow,background-color] duration-150 ease-out hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-hard-md active:translate-x-1 active:translate-y-1 active:shadow-none disabled:pointer-events-none disabled:opacity-40;
+  }
+  .panel {
+    @apply border-[3px] border-ink bg-panel shadow-hard;
+  }
+  .paper {
+    @apply border-[3px] border-ink bg-paper text-ink shadow-hard;
+  }
+  .chip {
+    @apply inline-block border-2 border-ink px-3 py-1 pr-5 text-xs font-extrabold uppercase tracking-wider text-ink [clip-path:polygon(0_0,100%_0,90%_100%,0_100%)];
+  }
+  .label {
+    @apply text-xs font-extrabold uppercase tracking-[0.14em];
+  }
+  .input {
+    @apply w-full border-[3px] border-ink bg-white px-4 py-3 text-lg font-bold text-ink shadow-[inset_3px_3px_0_rgba(11,6,20,0.12)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-ink/40 focus:border-magenta focus:shadow-hard;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

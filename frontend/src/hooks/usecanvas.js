@@ -1,235 +1,164 @@
-'use client'
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-// Goal 1: Basic Canvas Setup
-// Goal 2: Drawing Permissions
-// Goal 3: Real-time Canvas Synchronization
-import { useRef, useState, useEffect } from 'react';
+export const COLORS = ['#0B0614', '#FFFFFF', '#E5243B', '#FF2E88', '#FF8A3D', '#FFC531', '#B6FF3B', '#22C55E', '#00E0C6', '#3B82F6', '#8B5CF6', '#8B5A2B'];
+export const SIZES = [4, 10, 22];
+const DEFAULT_TOOL = { color: COLORS[0], size: SIZES[1], erase: false };
+const BASE_WIDTH = 800;
+const START_GRACE_MS = 400;
 
-export default function useCanvas(isCurrentPlayerDrawing = false, mockSyncCanvas = null) {
-  // Try to use real game context, fallback to mock for testing
-  let syncCanvas = mockSyncCanvas;
-  let game = null;
-  
-  try {
-    const { useGame } = require('@/contexts/gamecontext');
-    const gameContext = useGame();
-    if (!mockSyncCanvas) {
-      syncCanvas = gameContext.syncCanvas;
-      game = gameContext.game;
-    }
-  } catch (e) {
-    // Game context not available, use mock
-  }
+function paint(ctx, stroke, from, { width, height }) {
+  const { points } = stroke;
+  if (!points.length) return;
+  const start = points[Math.max(0, from - 1)];
+  ctx.globalCompositeOperation = stroke.erase ? 'destination-out' : 'source-over';
+  ctx.strokeStyle = stroke.color;
+  ctx.lineWidth = (stroke.size * width) / BASE_WIDTH;
+  ctx.beginPath();
+  ctx.moveTo(start[0] * width, start[1] * height);
+  for (let i = from; i < points.length; i++) ctx.lineTo(points[i][0] * width, points[i][1] * height);
+  if (points.length === 1) ctx.lineTo(start[0] * width + 0.01, start[1] * height);
+  ctx.stroke();
+}
+
+export default function useCanvas(socket, canDraw) {
   const canvasRef = useRef(null);
-  const [brushColor, setBrushColor] = useState('#000000');
-  const [brushSize, setBrushSize] = useState(5);
-  
-  // Use refs to store current brush values so they can be accessed in event handlers
-  const brushColorRef = useRef(brushColor);
-  const brushSizeRef = useRef(brushSize);
-  const lastSyncTime = useRef(0);
-  const isDrawerRef = useRef(isCurrentPlayerDrawing);
-  const syncCanvasRef = useRef(syncCanvas);
-  
-  // Update refs when state changes
-  useEffect(() => {
-    brushColorRef.current = brushColor;
-  }, [brushColor]);
-  
-  useEffect(() => {
-    brushSizeRef.current = brushSize;
-  }, [brushSize]);
+  const strokes = useRef([]);
+  const size = useRef({ width: 0, height: 0 });
+  const [tool, setTool] = useState(DEFAULT_TOOL);
+  const live = useRef({});
+  const enabledAt = useRef(0);
+  live.current = { socket, canDraw, tool };
 
-  useEffect(() => {
-    isDrawerRef.current = isCurrentPlayerDrawing;
-  }, [isCurrentPlayerDrawing]);
-
-  useEffect(() => {
-    syncCanvasRef.current = syncCanvas;
-  }, [syncCanvas]);
-
-  // Goal 1: Create a simple HTML5 canvas that can draw
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    let isDrawing = false;
-    let lastX = 0;
-    let lastY = 0;
-
-    // Responsive canvas size based on container, keeping 4:3 aspect ratio
-    const container = canvas.parentElement;
-    const setSize = () => {
-      if (!container) return;
-      const rect = container.getBoundingClientRect();
-      const availableW = Math.floor(rect.width - 12);
-      const availableH = Math.floor(rect.height - 12);
-      // Fill container completely (no forced aspect ratio)
-      const width = Math.max(400, availableW);
-      const height = Math.max(300, availableH);
-      canvas.width = width;
-      canvas.height = height;
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      canvas.style.border = '2px solid #ccc';
-      canvas.style.borderRadius = '12px';
-      canvas.style.backgroundColor = '#ffffff';
-    };
-    setSize();
-    window.addEventListener('resize', setSize);
-    
-    // Disable image smoothing for crisp pixels
-    ctx.imageSmoothingEnabled = false;
-
-    // Drawing functions - use current drawing permission
-    const startDrawing = (e) => {
-      if (!isDrawerRef.current) {
-        console.log('Drawing blocked - not current drawer');
-        return;
-      }
-      console.log('Starting to draw');
-      isDrawing = true;
-      const rect = canvas.getBoundingClientRect();
-      lastX = e.clientX - rect.left;
-      lastY = e.clientY - rect.top;
-    };
-
-    const draw = (e) => {
-      if (!isDrawing || !isDrawerRef.current) return;
-      
-      const rect = canvas.getBoundingClientRect();
-      const currentX = e.clientX - rect.left;
-      const currentY = e.clientY - rect.top;
-
-      ctx.beginPath();
-      ctx.moveTo(lastX, lastY);
-      ctx.lineTo(currentX, currentY);
-      ctx.strokeStyle = brushColorRef.current;
-      ctx.lineWidth = brushSizeRef.current;
-      ctx.lineCap = 'round';
-      ctx.stroke();
-
-      lastX = currentX;
-      lastY = currentY;
-      
-      // Goal 3: Sync canvas data
-      if (syncCanvasRef.current) {
-        const now = Date.now();
-        if (now - lastSyncTime.current > 100) {
-          const imageData = canvas.toDataURL('image/png', 1.0);
-          syncCanvasRef.current({ imageData });
-          lastSyncTime.current = now;
-        }
-      }
-    };
-
-    const stopDrawing = () => {
-      if (isDrawing) {
-        console.log('Stopping draw');
-        isDrawing = false;
-      }
-    };
-    
-    // Touch event handlers
-    const handleTouchStart = (e) => {
-      e.preventDefault();
-      const touch = e.touches[0];
-      const mouseEvent = new MouseEvent('mousedown', {
-        clientX: touch.clientX,
-        clientY: touch.clientY
-      });
-      startDrawing(mouseEvent);
-    };
-    
-    const handleTouchMove = (e) => {
-      e.preventDefault();
-      const touch = e.touches[0];
-      const mouseEvent = new MouseEvent('mousemove', {
-        clientX: touch.clientX,
-        clientY: touch.clientY
-      });
-      draw(mouseEvent);
-    };
-
-    // Add event listeners
-    canvas.addEventListener('mousedown', startDrawing);
-    canvas.addEventListener('mousemove', draw);
-    canvas.addEventListener('mouseup', stopDrawing);
-    canvas.addEventListener('mouseout', stopDrawing);
-    canvas.addEventListener('touchstart', handleTouchStart);
-    canvas.addEventListener('touchmove', handleTouchMove);
-    canvas.addEventListener('touchend', stopDrawing);
-
-    // Cleanup
-    return () => {
-      window.removeEventListener('resize', setSize);
-      canvas.removeEventListener('mousedown', startDrawing);
-      canvas.removeEventListener('mousemove', draw);
-      canvas.removeEventListener('mouseup', stopDrawing);
-      canvas.removeEventListener('mouseout', stopDrawing);
-      canvas.removeEventListener('touchstart', handleTouchStart);
-      canvas.removeEventListener('touchmove', handleTouchMove);
-      canvas.removeEventListener('touchend', stopDrawing);
-    };
+  const extend = useCallback((stroke, from) => {
+    const ctx = canvasRef.current?.getContext('2d');
+    if (ctx) paint(ctx, stroke, from, size.current);
   }, []);
-  
 
-  
-  // Goal 3: Receive canvas updates from other players (VIEWERS ONLY)
+  const redraw = useCallback(() => {
+    const ctx = canvasRef.current?.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, size.current.width, size.current.height);
+    strokes.current.forEach(stroke => paint(ctx, stroke, 0, size.current));
+  }, []);
+
   useEffect(() => {
-    // NEVER update canvas if I'm the drawer
-    if (isCurrentPlayerDrawing) {
-      return;
-    }
-    
-    if (!game?.canvasState?.imageData) {
-      return;
-    }
-    
+    if (!canDraw) return;
+    setTool(DEFAULT_TOOL);
+    enabledAt.current = performance.now();
+  }, [canDraw]);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    
-    const ctx = canvas.getContext('2d');
-    const img = new Image();
-    
-    img.onload = () => {
-      ctx.imageSmoothingEnabled = false;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, img.width, img.height, 0, 0, canvas.width, canvas.height);
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      size.current = { width, height };
+      redraw();
+    });
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [redraw]);
+
+  useEffect(() => {
+    if (!socket) return;
+    const handlers = {
+      'stroke:start': (stroke) => {
+        strokes.current.push(stroke);
+        extend(stroke, 0);
+      },
+      'stroke:points': ({ points }) => {
+        const stroke = strokes.current.at(-1);
+        if (!stroke) return;
+        const from = stroke.points.length;
+        stroke.points.push(...points);
+        extend(stroke, from);
+      },
+      'stroke:undo': () => {
+        strokes.current.pop();
+        redraw();
+      },
+      'canvas:clear': () => {
+        strokes.current = [];
+        redraw();
+      },
+      'canvas:sync': (list) => {
+        strokes.current = list;
+        redraw();
+      }
     };
-    
-    img.src = game.canvasState.imageData;
-  }, [game?.canvasState?.imageData, isCurrentPlayerDrawing]);
+    Object.entries(handlers).forEach(([event, handler]) => socket.on(event, handler));
+    return () => Object.entries(handlers).forEach(([event, handler]) => socket.off(event, handler));
+  }, [socket, extend, redraw]);
 
-  const clearCanvas = () => {
+  useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !isDrawerRef.current) return;
-    
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    
-    // Sync clear action
-    if (syncCanvasRef.current) {
-      const imageData = canvas.toDataURL('image/png', 1.0);
-      syncCanvasRef.current({ imageData });
-    }
+    let active = null;
+    let pending = [];
+    let frame = 0;
+
+    const pointOf = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      return [+((e.clientX - rect.left) / rect.width).toFixed(4), +((e.clientY - rect.top) / rect.height).toFixed(4)];
+    };
+
+    const flush = () => {
+      frame = 0;
+      if (pending.length) live.current.socket?.emit('stroke:points', { points: pending });
+      pending = [];
+    };
+
+    const down = (e) => {
+      if (!live.current.canDraw || performance.now() - enabledAt.current < START_GRACE_MS) return;
+      canvas.setPointerCapture(e.pointerId);
+      active = { ...live.current.tool, points: [pointOf(e)] };
+      strokes.current.push(active);
+      extend(active, 0);
+      live.current.socket?.emit('stroke:start', { ...active, points: [...active.points] });
+    };
+
+    const move = (e) => {
+      if (!live.current.canDraw) active = null;
+      if (!active) return;
+      const coalesced = e.getCoalescedEvents?.();
+      const from = active.points.length;
+      for (const event of coalesced?.length ? coalesced : [e]) {
+        const point = pointOf(event);
+        active.points.push(point);
+        pending.push(point);
+      }
+      extend(active, from);
+      if (!frame) frame = requestAnimationFrame(flush);
+    };
+
+    const up = () => {
+      if (!active) return;
+      active = null;
+      cancelAnimationFrame(frame);
+      flush();
+    };
+
+    const events = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up };
+    Object.entries(events).forEach(([name, fn]) => canvas.addEventListener(name, fn));
+    return () => Object.entries(events).forEach(([name, fn]) => canvas.removeEventListener(name, fn));
+  }, [extend]);
+
+  const undo = () => {
+    if (!strokes.current.pop()) return;
+    redraw();
+    socket?.emit('stroke:undo');
   };
 
-  const changeBrushColor = (color) => {
-    setBrushColor(color);
+  const clear = () => {
+    strokes.current = [];
+    redraw();
+    socket?.emit('canvas:clear');
   };
 
-  const changeBrushSize = (size) => {
-    setBrushSize(size);
-  };
-
-  return {
-    canvasRef,
-    clearCanvas,
-    changeBrushColor,
-    changeBrushSize,
-    brushColor,
-    brushSize
-  };
+  return { canvasRef, tool, setTool, undo, clear };
 }

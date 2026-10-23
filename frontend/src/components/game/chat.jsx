@@ -1,84 +1,83 @@
 'use client'
 
-// src/components/game/chat.jsx
-import { useState, useRef, useEffect } from 'react';
-import { useGame } from '../../contexts/gamecontext';
-import './chat-new.css';
+import { useEffect, useRef, useState } from 'react'
+import { idOf, useGame } from '@/contexts/gamecontext'
+
+const NOTICE_STYLES = {
+  correct: 'bg-lime',
+  close: 'bg-gold',
+  turn: 'bg-teal'
+}
+
+function Message({ message, players, meId }) {
+  if (NOTICE_STYLES[message.kind]) {
+    return (
+      <li className={`animate-pop border-2 border-ink px-3 py-1.5 text-center font-display uppercase tracking-wide text-ink ${NOTICE_STYLES[message.kind]}`}>
+        {message.text}
+      </li>
+    )
+  }
+  const mine = message.senderId === meId
+  const name = mine ? 'You' : players.find(p => idOf(p) === message.senderId)?.name || 'Player'
+  return (
+    <li className={`flex animate-slide-in flex-col ${mine ? 'items-end' : 'items-start'}`}>
+      <span className="label mb-0.5 text-[10px] text-haze/50">
+        {name}{message.kind === 'solver' && <span className="text-lime"> · solvers only</span>}
+      </span>
+      <span className={`max-w-[90%] break-words border-2 border-ink px-3 py-1.5 font-semibold text-ink shadow-hard-sm ${
+        message.kind === 'solver' ? 'bg-lime' : mine ? 'bg-magenta' : 'bg-paper'
+      }`}>
+        {message.text}
+      </span>
+    </li>
+  )
+}
 
 export default function Chat() {
-  const { game, sendMessage, currentPlayer } = useGame();
-  const [message, setMessage] = useState('');
-  const messagesRef = useRef(null);
+  const { game, me, messages, isDrawer, hasGuessed, sendMessage } = useGame()
+  const [text, setText] = useState('')
+  const listRef = useRef(null)
+  const drawing = game.status === 'playing' && game.phase === 'drawing'
+  const locked = isDrawer && drawing
 
-  const meId = currentPlayer?._id || currentPlayer?.id;
-  const drawerId = game?.currentDrawer?._id || game?.currentDrawer;
-  const isDrawer = !!(meId && drawerId && String(meId) === String(drawerId));
-  
-  // Check if current player has guessed correctly
-  const hasGuessed = game.guessedPlayers?.some(
-    id => String(id) === String(meId)
-  );
-
-  const handleSend = () => {
-    const text = message.trim();
-    if (!text || !(currentPlayer?._id || currentPlayer?.id)) return;
-    if (isDrawer) return; // drawer cannot chat in their turn
-
-    try {
-      sendMessage(text); // server will broadcast back to everyone
-      setMessage('');
-    } catch (err) {
-      console.error('Failed to send message:', err);
-    }
-  };
-
-  // auto-scroll to bottom on new messages
   useEffect(() => {
-    const el = messagesRef.current;
-    if (el) {
-      el.scrollTop = el.scrollHeight;
-    }
-  }, [game?.messages?.length]);
+    if (locked) setText('')
+  }, [locked])
 
-  const messages = game?.messages || [];
+  useEffect(() => {
+    const list = listRef.current
+    list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' })
+  }, [messages.length])
+
+  const submit = (e) => {
+    e.preventDefault()
+    if (!text.trim() || locked) return
+    sendMessage(text)
+    setText('')
+  }
+
+  const placeholder = locked ? "You're drawing — no hints!" : hasGuessed ? 'Chat with other solvers…' : drawing ? 'Type your guess…' : 'Say something…'
 
   return (
-    <div className="chat-container">
-      {hasGuessed && !isDrawer && (
-        <div style={{ padding: '8px', background: '#4caf50', color: 'white', textAlign: 'center', fontWeight: 'bold' }}>
-          ✓ You guessed correctly! Wait for others...
-        </div>
-      )}
-      <div className="messages" ref={messagesRef}>
-        {messages.map((msg, i) => {
-          const isCurrentUser = msg.senderId === meId;
-          const sender = msg.senderId === 'system'
-            ? 'System'
-            : (isCurrentUser
-                ? 'You'
-                : (game.players || []).find(p => (p._id || p.id) === msg.senderId)?.name || 'Player');
-          return (
-            <div key={i} className={`message ${isCurrentUser ? 'own-message' : ''}`}>
-              <span className="sender">{sender}:</span>
-              <span className="text">{msg.text}</span>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="chat-input">
+    <section className="panel flex min-h-[320px] flex-col lg:h-full lg:min-h-0">
+      <h2 className="flex items-center justify-between border-b-[3px] border-ink px-4 py-3 font-display text-2xl uppercase tracking-wide">
+        Battle chat <span className="label flex items-center gap-1.5 text-teal"><span className="h-2 w-2 animate-blink rounded-full bg-teal" /> Live</span>
+      </h2>
+      <ul ref={listRef} className="flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-4">
+        {messages.length === 0 && <li className="text-center text-sm text-haze/40">Guesses and chat show up here.</li>}
+        {messages.map(m => <Message key={m.id} message={m} players={game.players} meId={idOf(me)} />)}
+      </ul>
+      <form onSubmit={submit} className="flex gap-2 border-t-[3px] border-ink p-3">
         <input
-          type="text"
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-          placeholder={isDrawer ? "You can't chat while drawing" : hasGuessed ? "You already guessed!" : "Type your guess..."}
-          disabled={isDrawer || hasGuessed}
+          className={`input min-w-0 py-2 text-base ${hasGuessed ? 'border-lime' : ''}`}
+          value={text}
+          maxLength={120}
+          disabled={locked}
+          placeholder={placeholder}
+          onChange={e => setText(e.target.value)}
         />
-        <button onClick={handleSend} disabled={!message.trim() || isDrawer || hasGuessed || !currentPlayer}>
-          Send
-        </button>
-      </div>
-    </div>
-  );
+        <button type="submit" disabled={locked || !text.trim()} className="btn bg-teal px-4 py-2 text-lg">Send</button>
+      </form>
+    </section>
+  )
 }

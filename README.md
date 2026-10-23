@@ -1,196 +1,116 @@
-# 🎨 Doodle Frenzy
+# 💣 Doodlebomb
 
-A real-time multiplayer drawing and guessing game built with Next.js, Node.js, Socket.IO, and MongoDB. Challenge your friends to guess your drawings in this fast-paced, fun game!
+A real-time multiplayer drawing and guessing game. One player draws, everyone else races to guess the word before the bomb goes off.
 
-🌐 **Live Demo:** https://doodle-duel-y5h9.onrender.com/
+**Live demo:** https://doodle-duel-y5h9.onrender.com/
 
-## 🎮 Features
+## Features
 
-- **Real-time multiplayer gameplay** using Socket.IO
-- **Drawing canvas** with multiple tools and colors
-- **Live chat** for guessing words
-- **Scoring system** with points based on guess order
-- **Party code system** for easy game joining
-- **Configurable game settings** (rounds, time limits, custom words)
+- Create a party and share the 4-letter code with up to 7 friends
+- 12 themed word packs (~2,000 words) including Anime & Manga, Movies & TV and Best of British
+- Custom word lists for friend groups, shows or anything else: paste them or upload a CSV
+- Drawer picks an easy, medium or hard word (auto-picked after 15 seconds); harder words score more
+- Live stroke-by-stroke canvas sync with colors, brush sizes, eraser and undo
+- Guessers see a letter-count hint that reveals letters as time runs out
+- Near-miss guesses get a private "so close!" notice
+- Faster guesses score more, and the drawer earns points for every solver
+- The turn ends early once everyone has guessed, followed by a word reveal
+- Players who solved the word can chat privately without spoiling it
+- Host can set the number of rounds and drawing time
+- Timebomb timer with a burning fuse, and a manga-style explosion when time runs out
+- Sound effects for ticks, guesses, turns and explosions, generated in the browser with a mute toggle
+- Refresh-safe: reloading the page puts you back where you were, and a closed tab can rejoin by entering the same name
+- Players who drop out are skipped as drawer, the host role passes to someone online, and a game resumes after a server restart
 
-## 📁 Project Structure
+## Tech stack
+
+- **Frontend:** Next.js 14, React 18, Tailwind CSS, HTML5 Canvas, Anton + Plus Jakarta Sans
+- **Backend:** Express, Socket.IO, MongoDB (Mongoose)
+
+The frontend and backend run as a single server, so the app, API and WebSocket all share one port.
+
+## Project structure
 
 ```
-doodle-frenzy/
-├── backend/              # Node.js + Express + Socket.IO server
-│   ├── models/          # MongoDB models (Game, Player)
-│   ├── routes/          # API routes
-│   └── utils/           # Utility functions (word list)
-│
-├── frontend/            # Next.js 14 application
-│   ├── server.js        # Unified server (combines backend + frontend)
-│   ├── src/
-│   │   ├── app/         # Next.js App Router pages
-│   │   ├── components/  # React components (game, lobby, common)
-│   │   ├── contexts/    # React contexts (GameContext)
-│   │   ├── hooks/       # Custom React hooks (useCanvas, useChat)
-│   │   └── utils/       # Utilities (socket client)
-│   └── .env.example     # Environment variables template
-│
-├── package.json         # Root package with deploy scripts
-└── README.md            # This file
+backend/
+  models/       Game and Player schemas
+  routes/       REST API for creating and joining games
+  socket.js     Real-time game engine (turns, timers, guesses, drawing)
+  words/        Themed word packs and word selection
+frontend/
+  server.js     Express + Socket.IO + Next.js server
+  src/app/      Pages: home, lobby, game, results
+  src/components/
+  src/contexts/ Game state and socket connection
+  src/hooks/    Canvas drawing and stroke sync
 ```
 
-## 🚀 Getting Started
+## Running locally
 
-### Prerequisites
+Requires Node.js 18+ and a MongoDB database (local or Atlas).
 
-- Node.js (v16 or higher)
-- npm or yarn
-- MongoDB Atlas account (or local MongoDB)
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/SiddhantNegii/doodle-duel.git
-   cd doodle-frenzy
-   ```
-
-2. **Install all dependencies**
-   ```bash
-   npm run build:render
-   ```
-   This installs both frontend and backend dependencies.
-
-3. **Configure environment variables**
-
-   Create a `.env` file in the project root:
-   ```env
-   MONGODB_URI=your_mongodb_connection_string
-   NODE_ENV=development
-   PORT=3001
-   ```
-
-### Running Locally
-
-**Start the unified server:**
 ```bash
-npm run start:render
+git clone https://github.com/SiddhantNegii/doodle-duel.git
+cd doodle-duel
+cp .env.example .env
+npm run install-all
+npm run dev
 ```
 
-The application will run on http://localhost:3001
-- Frontend: http://localhost:3001
-- Backend API: http://localhost:3001/api
-- Health Check: http://localhost:3001/health
+Set `MONGODB_URI` in `.env`, then open http://localhost:3001.
 
-> **Note:** This project uses a monolith architecture where both frontend and backend run on the same server. ## 🌐 Deployment on Render
+To run a production build:
 
-This project is deployed as a **single unified service** combining frontend and backend.
+```bash
+npm run build
+NODE_ENV=production npm start
+```
 
-### Quick Deploy Steps
+## Deploying on Render
 
-1. **Set up MongoDB Atlas**
-   - Create a free cluster at [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
-   - Create a database user and get your connection string
-   - Whitelist IP: `0.0.0.0/0` (for Render access)
+Create a **Web Service** from this repo with:
 
-2. **Deploy to Render**
-   - Go to [Render Dashboard](https://dashboard.render.com/)
-   - Click **"New"** → **"Web Service"**
-   - Connect your GitHub repository: `siddhantnegii/doodle-duel`
-   - Configure the service:
-     - **Build Command:** `npm run build:render`
-     - **Start Command:** `npm run start:render`
-     - **Environment:** Node
+- **Build command:** `npm run build:render`
+- **Start command:** `npm run start:render`
+- **Environment:** `MONGODB_URI`, `NODE_ENV=production`
 
-3. **Configure Environment Variables**
-   - `MONGODB_URI`: Your MongoDB Atlas connection string
-   - `NODE_ENV`: `production`
+## Scoring
 
-4. **Deploy**
-   - Click "Create Web Service"
-   - Wait for build and deployment to complete
-   - Your app will be live at `https://your-app-name.onrender.com`
+- A correct guess earns 50–100 points depending on how much time is left, multiplied by the word's difficulty: easy ×1, medium ×1.25, hard ×1.5.
+- The drawer earns 25 points (times the same multiplier) for every player who guesses correctly.
+- Guesses ignore case, spaces and punctuation, so `t rex` matches `t-rex`.
 
-### Important Notes
+## Custom words
 
-- Free tier services spin down after inactivity (~50s cold start on first request)
-- Ensure MongoDB connection string includes the database name
-- The monolith architecture runs both frontend and backend on a single server/port
+The host can add up to 500 words from the lobby by pasting them or uploading a `.csv` file. Put one word per line or separate them with commas. An optional second column sets the difficulty:
 
-## 🛠️ Tech Stack
+```csv
+word,difficulty
+our dog,easy
+inside joke,medium
+road trip 2019,hard
+```
 
-### Backend
-- **Node.js + Express.js** - Server framework
-- **Socket.IO** - Real-time bidirectional communication
-- **MongoDB + Mongoose** - Database and ODM
-- **CORS** - Cross-origin resource sharing
-- **dotenv** - Environment variable management
+Words without a difficulty are rated by length.
 
-### Frontend
-- **Next.js 14** - React framework with App Router
-- **React 18** - UI library
-- **TypeScript** - Type safety
-- **Socket.IO Client** - Real-time communication
-- **Fabric.js** - Canvas drawing library
-- **Tailwind CSS** - Styling
+## API
 
-3. **Drawing Round**
-   GET /` - Health check
-- `POST /api/games` - Create new game
-- `POST /api/games/:partyCode/join` - Join existing game
-- `GET /api/games/:partyCode` - Get game state
-- `PATCH /api/games/:partyCode/settings` - Update game settings
-- `PATCH /api/games/:partyCode/start` - Start game
-- `PATCH /api/games/:partyCode/next-turn` - Advance to next turn
-   - View final scores and leaderboard
-   - Play again or return to home
+| Method | Route | Description |
+| --- | --- | --- |
+| `POST` | `/api/games` | Create a game |
+| `POST` | `/api/games/:partyCode/join` | Join a game |
+| `GET` | `/api/games/:partyCode` | Get game state |
+| `GET` | `/api/packs` | List word packs |
+| `GET` | `/health` | Health check |
 
-## 🛠️ Technology Stack
+## Socket events
 
-### Backend
-- **Node.js** - Runtime environment
-- **Express.js** - Web framework
-- **Socket.IO** - Real-time bidirectional communication
-- **MongoDB + Mongoose** - Database and ODM
-- **dotenv** - Environment variable management
+**Client → server:** `update-settings`, `toggle-pack`, `set-custom-words`, `start-game`, `choose-word`, `send-message`, `stroke:start`, `stroke:points`, `stroke:undo`, `canvas:clear`
 
-### Frontend
-- **Next.js 14** - React framework with App Router
-- **React** - UI library
-- **Socket.IO Client** - WebSocket client
-- *🎯 Game Features
+**Server → client:** `game:update`, `time-update`, `chat-message`, `close-guess`, `correct-guess`, `turn-ended`, `stroke:start`, `stroke:points`, `stroke:undo`, `canvas:clear`, `canvas:sync`
 
-- **Multiple Drawing Tools**: Pencil, eraser, line, circle, rectangle
-- **Color Palette**: Choose from various colors
-- **Adjustable Brush Size**: Customize your drawing style
-- **Real-time Synchronization**: All players see drawings instantly
-- **Smart Scoring System**: Points based on guess speed
-- **Customizable Settings**: Rounds, time limits, custom word lists
-- **Party Code System**: Easy game sharing
-- **Responsive Design**: Works on desktop and mobile
+The server never sends the current word to players who are still guessing.
 
-## 🤝 Contributing
+## Author
 
-Contributions are welcome! Feel free to:
-- Report bugs
-- Suggest new features
-- Submit pull requests
-
-
-## 🔗 Links
-
-- **GitHub Repository**: https://github.com/siddhantnegii/doodle-duel
-- **Live Demo**: https://doodle-duel-y5h9.onrender.com/
-
-## 👤 Author
-
-**Siddhant Negi**
-- GitHub: [@siddhantnegii]([https://github.com/SiddhantNegii]) Send chat message
-- `update-drawing` - Sync canvas state
-- `join-game` - Join game room
-- `request-time-update` - Request time sync
-
-### Server → Client
-- `game:update` - Game state updated
-- `chat-message` - New chat message
-- `drawing-update` - Canvas state updated
-- `correct-guess` - Player guessed correctly
-- `time-update` - Timer update
-- `players-updated` - Player list changed
+**Siddhant Negi** · [@SiddhantNegii](https://github.com/SiddhantNegii)

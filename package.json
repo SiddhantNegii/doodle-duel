@@ -1,20 +1,22 @@
 {
-  "name": "draw-and-guess-game",
+  "name": "doodlebomb",
   "version": "1.0.0",
+  "private": true,
   "description": "A real-time multiplayer drawing and guessing game",
-  "main": "index.js",
   "scripts": {
-    "backend": "cd backend && npm run dev",
-    "frontend": "cd frontend && npm run dev",
     "install-all": "cd backend && npm install && cd ../frontend && npm install",
-    "start": "concurrently \"npm run backend\" \"npm run frontend\"",
-    "build:render": "cd frontend && npm install && rm -rf .next && npm run build && cd ../backend && npm install",
-    "start:render": "node frontend/server.js"
+    "dev": "NODE_ENV=development node frontend/server.js",
+    "build": "cd frontend && npm run build",
+    "start": "node frontend/server.js",
+    "build:render": "npm run install-all && cd frontend && rm -rf .next && npm run build",
+    "start:render": "npm start"
   },
-  "keywords": ["game", "drawing", "multiplayer", "socket.io", "react"],
-  "author": "",
-  "license": "ISC",
-  "devDependencies": {
-    "concurrently": "^8.2.2"
-  }
+  "keywords": [
+    "game",
+    "drawing",
+    "multiplayer",
+    "socket.io",
+    "nextjs"
+  ],
+  "license": "ISC"
 }
